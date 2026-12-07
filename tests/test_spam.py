@@ -24,6 +24,24 @@ def test_artifact_loader_reports_corrupt_files(tmp_path):
     with pytest.raises(ModelArtifactsError, match="corrupt or incompatible"):
         load_artifacts(model_path, vectorizer_path)
 
+
+def test_training_rejects_unknown_dataset_labels_before_splitting(tmp_path):
+    data_path = tmp_path / "messages.tsv"
+    data_path.write_text(
+        "ham\tA normal message\n"
+        "spam\tA suspicious message\n"
+        "advert\tAn unsupported label\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="labels must be 'ham' or 'spam'.*row\\(s\\): 3"):
+        train_model(
+            data_path=data_path,
+            model_path=tmp_path / "model.pkl",
+            vectorizer_path=tmp_path / "vectorizer.pkl",
+        )
+
+
 def test_model_training_and_prediction(tmp_path):
     model_path = tmp_path / "model.pkl"
     vectorizer_path = tmp_path / "vectorizer.pkl"

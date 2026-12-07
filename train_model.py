@@ -36,7 +36,16 @@ def train_model(
     print(f"Loaded {len(df)} records from dataset.")
 
     # 2. Encode target labels: 0 for Ham (Legitimate), 1 for Spam
-    df["label_num"] = df["label"].map({"ham": 0, "spam": 1})
+    labels = df["label"].astype("string").str.strip().str.lower()
+    invalid_labels = labels.isna() | ~labels.isin(("ham", "spam"))
+    if invalid_labels.any():
+        rows = ", ".join(str(index + 1) for index in df.index[invalid_labels][:5])
+        raise ValueError(
+            "Dataset labels must be 'ham' or 'spam'. "
+            f"Invalid labels found at data row(s): {rows}."
+        )
+
+    df["label_num"] = labels.map({"ham": 0, "spam": 1})
 
     y = df["label_num"]
 
