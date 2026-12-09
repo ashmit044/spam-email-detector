@@ -19,6 +19,7 @@ I built this project as a Computer Science (AI & ML) student to explore foundati
 - 🤖 **Multinomial Naive Bayes Model**: Fast probabilistic text classification suited for document classification.
 - 🌐 **Streamlit Web Dashboard**: Interactive web app to test custom text or pre-loaded sample messages.
 - 💻 **CLI Prediction Mode**: Quick command-line interface for testing messages directly in terminal.
+- 🔎 **Model Signal Explanations**: Inspect spam-leaning and ham-leaning words behind a score, with a clear note that token weights are model signals rather than proof of intent.
 - 🧪 **Unit Tests**: Includes `pytest` unit testing suite for model training and prediction functions.
 
 ---

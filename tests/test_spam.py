@@ -7,7 +7,7 @@ import train_model as training
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.naive_bayes import MultinomialNB
 from train_model import train_model
-from predict import ModelArtifactsError, classify_message, load_artifacts
+from predict import ModelArtifactsError, classify_message, explain_message, load_artifacts
 
 
 def test_artifact_loader_reports_missing_files(tmp_path):
@@ -64,6 +64,31 @@ def test_model_training_and_prediction(tmp_path):
     label_ham, conf_ham = classify_message(ham_msg, model, vectorizer)
     assert "Ham" in label_ham
     assert conf_ham > 50.0
+
+
+def test_explain_message_reports_opposing_model_signals():
+    messages = ["claim prize now", "meeting tomorrow", "free prize claim", "lunch today"]
+    labels = [1, 0, 1, 0]
+    vectorizer = TfidfVectorizer().fit(messages)
+    model = MultinomialNB().fit(vectorizer.transform(messages), labels)
+
+    signals = explain_message("claim prize meeting", model, vectorizer, top_n=2)
+
+    assert signals["spam_signals"]
+    assert signals["ham_signals"]
+    assert len(signals["spam_signals"]) <= 2
+    assert "prize" in {term for term, _score in signals["spam_signals"]}
+
+
+@pytest.mark.parametrize("text, top_n", [("  ", 3), ("message", 0), ("message", True)])
+def test_explain_message_validates_input(text, top_n):
+    vectorizer = TfidfVectorizer().fit(["spam offer", "hello friend"])
+    model = MultinomialNB().fit(
+        vectorizer.transform(["spam offer", "hello friend"]), [1, 0]
+    )
+
+    with pytest.raises(ValueError):
+        explain_message(text, model, vectorizer, top_n=top_n)
 
 
 def test_evaluation_vectorizer_does_not_fit_on_held_out_messages(tmp_path, monkeypatch):

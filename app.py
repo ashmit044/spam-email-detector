@@ -2,7 +2,7 @@
 
 import streamlit as st
 from pathlib import Path
-from predict import ModelArtifactsError, load_artifacts
+from predict import ModelArtifactsError, explain_message, load_artifacts
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -69,6 +69,19 @@ def main():
 
             st.progress(int(spam_prob))
             st.caption(f"Spam probability: {spam_prob:.1f}% | Ham probability: {ham_prob:.1f}%")
+            signals = explain_message(user_text, model, vectorizer)
+            with st.expander("Which words influenced this score?"):
+                st.caption(
+                    "These are weighted signals from this model's training data, not "
+                    "proof that a message is malicious or legitimate."
+                )
+                spam_col, ham_col = st.columns(2)
+                with spam_col:
+                    st.markdown("**Spam-leaning signals**")
+                    st.write(", ".join(term for term, _ in signals["spam_signals"]) or "No known terms")
+                with ham_col:
+                    st.markdown("**Ham-leaning signals**")
+                    st.write(", ".join(term for term, _ in signals["ham_signals"]) or "No known terms")
         else:
             st.info("Please enter a text message to classify.")
 

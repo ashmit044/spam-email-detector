@@ -45,6 +45,38 @@ def classify_message(text: str, model, vectorizer):
     confidence = probabilities[prediction] * 100
     return label, confidence
 
+
+def explain_message(text: str, model, vectorizer, top_n: int = 5):
+    """Return strongest token-level Naive Bayes signals for spam and ham."""
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Message text must not be empty.")
+    if isinstance(top_n, bool) or not isinstance(top_n, int) or top_n < 1:
+        raise ValueError("top_n must be a positive integer.")
+
+    class_labels = list(model.classes_)
+    if 0 not in class_labels or 1 not in class_labels:
+        raise ValueError("The trained model must include ham (0) and spam (1) classes.")
+    spam_index = class_labels.index(1)
+    ham_index = class_labels.index(0)
+    features = vectorizer.transform([text]).tocsr()
+    weights = model.feature_log_prob_[spam_index] - model.feature_log_prob_[ham_index]
+    contributions = features.multiply(weights).toarray()[0]
+    terms = vectorizer.get_feature_names_out()
+
+    spam_indices = sorted(
+        (index for index, score in enumerate(contributions) if score > 0),
+        key=lambda index: contributions[index],
+        reverse=True,
+    )[:top_n]
+    ham_indices = sorted(
+        (index for index, score in enumerate(contributions) if score < 0),
+        key=lambda index: contributions[index],
+    )[:top_n]
+    return {
+        "spam_signals": [(str(terms[index]), float(contributions[index])) for index in spam_indices],
+        "ham_signals": [(str(terms[index]), float(contributions[index])) for index in ham_indices],
+    }
+
 def main():
     print("--- 📧 Spam Email & SMS Classifier CLI ---")
     try:
